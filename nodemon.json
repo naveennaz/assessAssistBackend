@@ -1,0 +1,12 @@
+{
+  "watch": ["dist"],
+  "ext": "js,json",
+  "ignore": ["dist/__tests__"],
+  "delay": "1000",
+  "env": {
+    "NODE_ENV": "development"
+  },
+  "execMap": {
+    "js": "node -r dotenv/config -r source-map-support/register"
+  }
+}
