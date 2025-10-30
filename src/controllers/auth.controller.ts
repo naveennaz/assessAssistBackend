@@ -20,13 +20,19 @@ import {
   HttpErrors,
 } from '@loopback/rest';
 import {User} from '../models';
-import {UserRepository} from '../repositories';
+import {UserRepository, RoleRepository, PermissionRepository, RolePermissionRepository} from '../repositories';
 import {JwtService, PasswordHasherService} from '../services';
 
 export class AuthController {
   constructor(
     @repository(UserRepository)
     public userRepository: UserRepository,
+    @repository(RoleRepository)
+    public roleRepository: RoleRepository,
+    @repository(PermissionRepository)
+    public permissionRepository: PermissionRepository,
+    @repository(RolePermissionRepository)
+    public rolePermissionRepository: RolePermissionRepository,
     @inject('services.JwtService')
     public jwtService: JwtService,
     @inject('services.PasswordHasherService')
@@ -50,6 +56,8 @@ export class AuthController {
                 firstName: {type: 'string'},
                 lastName: {type: 'string'},
                 roleId: {type: 'number'},
+                role: {type: 'object'},
+                permissions: {type: 'array'},
               },
             },
           },
@@ -73,7 +81,7 @@ export class AuthController {
       },
     })
     credentials: {email: string; password: string},
-  ): Promise<{token: string; user: Partial<User>}> {
+  ): Promise<{token: string; user: any}> {
     // Find user by email
     const user = await this.userRepository.findOne({
       where: {email: credentials.email},
@@ -98,6 +106,19 @@ export class AuthController {
       throw new HttpErrors.Unauthorized('Invalid email or password');
     }
 
+    // Get user's role
+    const role = await this.roleRepository.findById(user.roleId);
+
+    // Get user's permissions through role
+    const rolePermissions = await this.rolePermissionRepository.find({
+      where: {roleId: user.roleId},
+    });
+
+    const permissionIds = rolePermissions.map(rp => rp.permissionId);
+    const permissions = await this.permissionRepository.find({
+      where: {id: {inq: permissionIds}},
+    });
+
     // Generate JWT token
     const token = this.jwtService.generateToken({
       userId: user.id!,
@@ -115,6 +136,18 @@ export class AuthController {
         lastName: user.lastName,
         roleId: user.roleId,
         isActive: user.isActive,
+        role: {
+          id: role.id,
+          name: role.name,
+          description: role.description,
+        },
+        permissions: permissions.map(p => ({
+          id: p.id,
+          name: p.name,
+          resource: p.resource,
+          action: p.action,
+          description: p.description,
+        })),
       },
     };
   }
@@ -142,7 +175,7 @@ export class AuthController {
   })
   async getCurrentUser(
     @param.header.string('Authorization') authHeader?: string,
-  ): Promise<Partial<User>> {
+  ): Promise<any> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new HttpErrors.Unauthorized('No token provided');
     }
@@ -156,6 +189,19 @@ export class AuthController {
       throw new HttpErrors.Unauthorized('User not found or inactive');
     }
 
+    // Get user's role
+    const role = await this.roleRepository.findById(user.roleId);
+
+    // Get user's permissions through role
+    const rolePermissions = await this.rolePermissionRepository.find({
+      where: {roleId: user.roleId},
+    });
+
+    const permissionIds = rolePermissions.map(rp => rp.permissionId);
+    const permissions = await this.permissionRepository.find({
+      where: {id: {inq: permissionIds}},
+    });
+
     return {
       id: user.id,
       email: user.email,
@@ -164,6 +210,18 @@ export class AuthController {
       roleId: user.roleId,
       phone: user.phone,
       isActive: user.isActive,
+      role: {
+        id: role.id,
+        name: role.name,
+        description: role.description,
+      },
+      permissions: permissions.map(p => ({
+        id: p.id,
+        name: p.name,
+        resource: p.resource,
+        action: p.action,
+        description: p.description,
+      })),
     };
   }
 }
