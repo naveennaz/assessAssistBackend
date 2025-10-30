@@ -50,11 +50,17 @@
     "!*/__tests__"
   ],
   "dependencies": {
+    "@loopback/authentication": "^12.0.7",
+    "@loopback/authentication-jwt": "^0.16.7",
     "@loopback/boot": "^8.0.6",
     "@loopback/core": "^7.0.5",
     "@loopback/rest": "^15.0.6",
     "@loopback/rest-explorer": "^8.0.6",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "bcryptjs": "^3.0.2",
     "dotenv": "^17.2.3",
+    "jsonwebtoken": "^9.0.2",
     "loopback-connector-mysql": "^8.0.2",
     "tslib": "^2.0.0"
   },

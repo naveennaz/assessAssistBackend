@@ -8,6 +8,7 @@ import {RepositoryMixin} from '@loopback/repository';
 import {RestApplication} from '@loopback/rest';
 import path from 'path';
 import {MySequence} from './sequence';
+import {JwtService, PasswordHasherService} from './services';
 
 export {ApplicationConfig};
 
@@ -16,6 +17,10 @@ export class AssessAssistBackendApplication extends BootMixin(
 ) {
   constructor(options: ApplicationConfig = {}) {
     super(options);
+
+    // Bind services
+    this.service(JwtService, {interface: 'services.JwtService'});
+    this.service(PasswordHasherService, {interface: 'services.PasswordHasherService'});
 
     // Set up the custom sequence
     this.sequence(MySequence);
